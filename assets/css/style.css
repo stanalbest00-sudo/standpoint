@@ -338,8 +338,8 @@ details > div { padding: 0 22px 20px; color: var(--muted); }
 .js .reveal.is-in { opacity: 1; transform: none; filter: none; }
 
 /* Scroll-driven intro (dark) */
-.intro { position: relative; background: #000; }
-.intro-sticky { position: relative; height: calc(100svh - var(--header-h, 77px)); min-height: 560px; overflow: hidden; display: flex; flex-direction: column; }
+.intro { position: relative; background: #000; padding: 0; }
+.intro-sticky { position: relative; height: calc(100svh - var(--header-h, 77px) - 4px); min-height: 560px; overflow: hidden; display: flex; flex-direction: column; }
 .intro-still { flex: 1; min-height: 0; display: block; }
 .intro-still img { width: 100%; height: 100%; object-fit: contain; background: #000;
   -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 45%, #000 60%, transparent 100%);
@@ -360,6 +360,12 @@ details > div { padding: 0 22px 20px; color: var(--muted); }
   .intro-final .feature h2 { margin: 0; font-size: .76rem; }
   .intro-final .feature p { display: none; }
 }
+.js.motion .intro { height: calc(200svh - var(--header-h, 77px)); }
+.js.motion .intro-sticky { position: sticky; top: var(--header-h, 77px); }
+.js.motion .intro.no-zone { height: auto; }
+.js.motion .intro.no-zone .intro-sticky { position: relative; top: auto; }
+/* Until the hero page is revealed, the intro zone is the whole page. */
+html.intro-gate main > section:not(.intro), html.intro-gate .site-footer { display: none; }
 .js.motion .intro-still { display: none; }
 .js.motion .intro-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .js.motion .intro-vignette { display: block; position: absolute; inset: 0; pointer-events: none;

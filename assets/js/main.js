@@ -40,12 +40,15 @@
     reveals.forEach(function (el) { el.classList.add('is-in'); });
   }
 
-  // ── Intro: the first scroll plays the video ────────────────────
-  // idle     → black screen, waiting. The first scroll / swipe / key starts the video.
-  // playing  → the video plays by itself (smooth, real time). Scrolling is held.
+  // ── Intro: a scroll zone that starts the video ─────────────────
+  // The intro is a tall scroll zone with the stage pinned inside it. Scroll position
+  // does NOT drive the picture; it only starts it.
+  // idle     → black screen, waiting. The first scroll starts the video.
+  // playing  → the video plays by itself (smooth, real time) while you scroll freely.
   // settling → the last frame dissolves into the logo artwork, then the buttons
-  //            and values fade in.
-  // done     → normal page. Skipped entirely on revisits, anchors and restored scroll.
+  //            and values fade in: the hero page.
+  // done     → the rest of the page appears below. Skipped entirely on revisits,
+  //            anchors and restored scroll.
   var intro = document.getElementById('intro');
   if (intro && document.documentElement.classList.contains('motion')) {
     // Where the artwork sits relative to the video's last frame (measured offline).
@@ -198,6 +201,9 @@
       cancelAnimationFrame(raf);
       try { video.pause(); } catch (e) {}
       state = 'done'; t = 1; u = 1;
+      document.documentElement.classList.remove('intro-gate');
+      // At the top of the page, drop the empty scroll zone. Mid-zone, keep it so the page does not jump.
+      if (window.scrollY < 4) intro.classList.add('no-zone');
       intro.classList.add('scrolled', 'final');
       markSeen();
       updateOverlay(0);
@@ -247,32 +253,11 @@
       else if (state === 'settling') complete();
     }
 
-    // Start on the first scroll, swipe or key press; hold scrolling while it plays.
-    var touchY = null;
-    function isControl(el) { return el && el.closest && el.closest('button, a, input, textarea, select, summary'); }
-    window.addEventListener('wheel', function (e) {
-      if (state === 'idle') { if (e.deltaY > 4) { e.preventDefault(); begin(); } }
-      else if (locked()) e.preventDefault();
-    }, { passive: false });
-    window.addEventListener('touchstart', function (e) { touchY = e.touches[0].clientY; }, { passive: true });
-    window.addEventListener('touchmove', function (e) {
-      if (state === 'idle') {
-        if (touchY !== null && touchY - e.touches[0].clientY > 14) { if (e.cancelable) e.preventDefault(); begin(); }
-      } else if (locked() && e.cancelable) e.preventDefault();
-    }, { passive: false });
-    window.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && locked()) { skip(); return; }
-      if (isControl(e.target)) return;
-      var down = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Spacebar' || e.key === 'End';
-      if (state === 'idle' && down) { e.preventDefault(); begin(); }
-      else if (locked() && (down || e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home')) e.preventDefault();
-    });
+    // Any scroll starts the video. After that, scrolling is free and does not touch the picture.
     window.addEventListener('scroll', function () {
-      if (window.scrollY > 4 && (state === 'idle' || locked())) {
-        window.scrollTo(0, 0);
-        if (state === 'idle') begin();
-      }
+      if (state === 'idle' && window.scrollY > 4) begin();
     }, { passive: true });
+    window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && locked()) skip(); });
 
     skipBtn.addEventListener('click', skip);
     // Keyboard users who tab into the landing buttons get the finished screen at once.
@@ -287,6 +272,8 @@
     if (skipNow) {
       complete();
     } else {
+      // Until the hero page is revealed the zone is the whole page, so nobody scrolls past it unseen.
+      document.documentElement.classList.add('intro-gate');
       video.preload = 'auto';
       video.load();
       updateOverlay(0);
