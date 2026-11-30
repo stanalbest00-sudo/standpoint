@@ -181,7 +181,7 @@
 
     function updateOverlay(time) {
       captions.forEach(function (c) {
-        var from = +c.dataset.from, to = +c.dataset.to, fade = 0.5;
+        var from = +c.dataset.from, to = +c.dataset.to, fade = 0.4;
         var o = 0;
         if (state === 'playing' && time >= from && time <= to) o = Math.min(1, (time - from) / fade, (to - time) / fade);
         c.style.opacity = o.toFixed(3);
