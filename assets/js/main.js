@@ -55,7 +55,7 @@
     var ART_W = 0.5352, ART_CX = 0.4984, ART_CY = 0.4472;
     // Logo cluster inside the artwork (fractions of the artwork).
     var LOGO_W = 0.64, LOGO_H = 0.58 / 0.6667, LOGO_CY = 0.495;
-    var SETTLE_MS = 1500, SKIP_SETTLE_MS = 800;
+    var SETTLE_MS = 1200, SKIP_SETTLE_MS = 700;
 
     var canvas = intro.querySelector('.intro-canvas');
     var ctx = canvas.getContext('2d');
