@@ -50,7 +50,10 @@
   // done     → the rest of the page appears below. Skipped entirely on revisits,
   //            anchors and restored scroll.
   var intro = document.getElementById('intro');
-  if (intro && document.documentElement.classList.contains('motion')) {
+  if (intro) {
+    // Visitors whose system asks to reduce motion get the finished hero (same soft-edged picture),
+    // plus a "Play intro" button to choose the video themselves.
+    var motionOn = document.documentElement.classList.contains('motion');
     // Where the artwork sits relative to the video's last frame (measured offline).
     var ART_W = 0.5352, ART_CX = 0.4984, ART_CY = 0.4472;
     // Logo cluster inside the artwork (fractions of the artwork).
@@ -65,7 +68,7 @@
     var skipBtn = intro.querySelector('.intro-skip');
     var hintText = intro.querySelector('.intro-hint span');
     hintText.textContent = window.matchMedia('(hover: none)').matches ? 'Swipe up to begin' : 'Scroll to begin';
-    var tapNeeded = false, blocked = 0;
+    var tapNeeded = false, blocked = 0, broken = false;
     var steps = [finalEl.querySelector('.hero-actions')].concat([].slice.call(finalEl.querySelectorAll('.feature')));
     steps.forEach(function (el) { el.setAttribute('data-step', ''); });
 
@@ -97,14 +100,19 @@
       c.width = artImg.naturalWidth; c.height = artImg.naturalHeight;
       var x = c.getContext('2d');
       x.drawImage(artImg, 0, 0);
+      // Feather all four sides to nothing, so no straight edge of the picture shows against the black.
+      function ramp(len, edge, horizontal) {
+        var g = horizontal ? x.createLinearGradient(0, 0, len, 0) : x.createLinearGradient(0, 0, 0, len);
+        for (var i = 0; i <= 10; i++) {                       // smoothstep, mirrored at both ends
+          var f = i / 10, s = f * f * (3 - 2 * f);
+          g.addColorStop(f * edge, 'rgba(0,0,0,' + s.toFixed(3) + ')');
+          g.addColorStop(1 - f * edge, 'rgba(0,0,0,' + s.toFixed(3) + ')');
+        }
+        return g;
+      }
       x.globalCompositeOperation = 'destination-in';
-      x.save();
-      x.translate(c.width / 2, c.height * 0.5);
-      x.scale(1, (c.height / c.width) * 1.3);
-      var g = x.createRadialGradient(0, 0, c.width * 0.32, 0, 0, c.width * 0.55);
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = g; x.fillRect(-c.width, -c.width, c.width * 2, c.width * 2);
-      x.restore();
+      x.fillStyle = ramp(c.width, 0.17, true);  x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = ramp(c.height, 0.12, false); x.fillRect(0, 0, c.width, c.height);
       art = c;
       draw();
     };
@@ -178,6 +186,9 @@
       ctx.globalAlpha = t;
       ctx.drawImage(art, a.cx - a.w / 2, a.cy - ah / 2, a.w, ah);
       ctx.globalAlpha = 1;
+      var tf = Math.min(ch * 0.16, 130 * dpr), tg = ctx.createLinearGradient(0, 0, 0, tf);
+      tg.addColorStop(0, 'rgba(0,0,0,' + t.toFixed(3) + ')'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = tg; ctx.fillRect(0, 0, cw, tf);
     }
 
     function updateOverlay(time) {
@@ -210,18 +221,31 @@
       draw();
     }
 
-    function settle(ms) {
-      if (state !== 'playing') return;
+    function settleNow(ms) {
       state = 'settling';
       settleAt = performance.now();
       settleMs = ms; uDelay = ms * 0.6; uMs = ms * 0.8;
+      intro.classList.add('scrolled');
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    }
+
+    function settle(ms) {
+      if (state === 'playing') settleNow(ms);
+    }
+
+    // The video cannot play (unsupported, blocked file, stalled). Fade to the hero page instead of
+    // leaving the visitor on a black screen.
+    function fallbackToHero(why) {
+      try { console.warn('[intro] ' + why + ' - showing the hero page'); } catch (e) {}
+      if (state === 'idle' || state === 'playing') settleNow(SKIP_SETTLE_MS + 300);
     }
 
     function tick(now) {
       var time = video.currentTime;
       if (state === 'playing') {
         if (time !== lastTime) { lastTime = time; lastMove = now; }
-        else if (now - lastMove > (time < 0.1 ? 7000 : 9000)) { complete(); return; } // stalled: never trap the visitor
+        else if (now - lastMove > (time < 0.1 ? 12000 : 9000)) { fallbackToHero('video stalled'); return; } // never trap the visitor
         if (video.ended || (video.duration && time >= video.duration - 0.04)) settle(SETTLE_MS);
         else if (time !== drawnTime) { drawnTime = time; draw(); }
       }
@@ -238,6 +262,7 @@
 
     function begin() {
       if (state !== 'idle') return;
+      if (broken) { fallbackToHero('video unavailable'); return; }
       state = 'playing';
       lastMove = performance.now();
       intro.classList.add('scrolled');
@@ -275,11 +300,46 @@
     window.addEventListener('touchend', function () { if (state === 'idle' && (tapNeeded || window.scrollY > 4)) begin(); }, { passive: true });
     intro.addEventListener('click', function (e) { if (state === 'idle' && !e.target.closest('.intro-skip')) begin(); });
 
+    var replayBtn = intro.querySelector('.intro-replay');
+    function replay() {
+      var root = document.documentElement;
+      root.classList.add('motion', 'intro-gate');
+      intro.classList.remove('final', 'no-zone', 'scrolled');
+      state = 'idle'; t = 0; u = 0; tapNeeded = false; blocked = 0; drawnTime = -1; lastTime = -1;
+      video.preload = 'auto';
+      video.load();
+      window.scrollTo(0, 0);
+      resize();
+      updateOverlay(0);
+      begin();
+    }
+    if (replayBtn) replayBtn.addEventListener('click', replay);
     skipBtn.addEventListener('click', skip);
     // Keyboard users who tab into the landing buttons get the finished screen at once.
     finalEl.addEventListener('focusin', function () { if (state !== 'done') complete(); });
     video.addEventListener('ended', function () { if (state === 'playing') settle(SETTLE_MS); });
-    video.addEventListener('error', function () { if (state !== 'done') complete(); });
+    // Format choice: Chrome, Edge and Firefox decode WebM (VP9) on every PC; Apple browsers prefer MP4.
+    var ua = navigator.userAgent;
+    var apple = /iPhone|iPad|iPod/.test(ua) || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua));
+    var sources = [].slice.call(video.querySelectorAll('source'));
+    sources.sort(function (p, q) { var wp = /webm/.test(p.type) ? 0 : 1, wq = /webm/.test(q.type) ? 0 : 1; return apple ? wq - wp : wp - wq; })
+      .forEach(function (s) { video.appendChild(s); });
+    var urls = sources.map(function (s) { return s.getAttribute('src'); }), urlIdx = 0;
+    function nextFormat(why) {
+      try { console.warn('[intro] ' + why + (urlIdx + 1 < urls.length ? ' - trying the other video format' : '')); } catch (e) {}
+      if (urlIdx + 1 < urls.length) {
+        var wasPlaying = state === 'playing';
+        video.src = urls[++urlIdx];
+        video.load();
+        if (wasPlaying) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+        return;
+      }
+      broken = true;
+      if (state === 'playing') fallbackToHero('no playable video');
+    }
+    video.addEventListener('error', function () { if (state !== 'done') nextFormat('video error'); });
+    var failedSources = 0;
+    sources.forEach(function (s) { s.addEventListener('error', function () { if (++failedSources >= sources.length && state !== 'done') { broken = true; if (state === 'playing') fallbackToHero('video files failed to load'); } }); });
     video.addEventListener('loadeddata', function () { if (state === 'idle') draw(); });
     window.addEventListener('resize', resize);
 
@@ -287,7 +347,7 @@
     // #anchor, or comes back with the Back button. A reload or a fresh visit always plays from the top.
     var navEntry = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
     var fromSite = navEntry.type === 'navigate' && document.referrer.indexOf(location.origin) === 0;
-    var skipNow = !!location.hash || fromSite || navEntry.type === 'back_forward';
+    var skipNow = !motionOn || !!location.hash || fromSite || navEntry.type === 'back_forward';
     if (!skipNow) window.scrollTo(0, 0); // never resume mid-zone with the video not started
     resize();
     if (skipNow) {
