@@ -85,13 +85,15 @@ content areas (tokens at the top of `assets/css/style.css`). Fonts: Cinzel and M
 Motion is limited to opacity, transform and blur, and everything falls back to still images
 for visitors who turn on "reduce motion".
 
-**Home page intro.** The first scroll, swipe or key press plays `assets/video/intro-reveal.mp4`
-(with a `.webm` fallback) in real time. Scrolling is held until the video has dissolved into the
-logo and the landing buttons appear; "Skip intro" and Escape end it early. It is skipped for
-repeat visits in the same tab, links with a `#anchor`, and visitors who turn on "reduce motion"
-(they see a still picture). To replace the video, re-encode it silent at 1280x720 and keep the
-same file names; if the last frame's logo moves, re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`.
-Caption times (in seconds) are the `data-from` / `data-to` values in `src/pages/index.html`.
+**Home page intro.** A tall scroll zone with the stage pinned inside it. Scroll position never moves
+the picture; the first scroll just starts `assets/video/intro-reveal.mp4` (with a `.webm` fallback),
+which then plays by itself in real time while the visitor scrolls freely. The video dissolves into the
+logo and the landing buttons appear. Until then the rest of the page is hidden, so nobody scrolls past
+the intro unseen. "Skip intro" and Escape end it early. It is skipped for repeat visits in the same tab,
+links with a `#anchor`, and visitors who turn on "reduce motion" (they see a still picture). To replace
+the video, re-encode it silent at 1280x720 and keep the same file names; if the last frame's logo moves,
+re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`. Caption times (in seconds) are the
+`data-from` / `data-to` values in `src/pages/index.html`.
 
 ```sh
 ffmpeg -i new.mp4 -an -vf "scale=1280:-2,fps=24" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart assets/video/intro-reveal.mp4
