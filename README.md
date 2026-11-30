@@ -17,7 +17,7 @@ Every push to `main` is checked, built and deployed by `.github/workflows/pages.
 | `src/data/broadcasts.json` | Confirmed upcoming live broadcasts (empty = the site says "Watch a replay") |
 | `content/imports/` | Content handovers, imported with `scripts/import_content.py` |
 | `content/EDITORIAL-REVIEW.md` | Items waiting for a decision before they go public |
-| `assets/` | Styles, scripts, logo, intro video and frames, episode thumbnails |
+| `assets/` | Styles, scripts, logo, intro video, episode thumbnails |
 | `scripts/` | `build.py`, `check.py`, `import_content.py`, `fetch_thumbnails.py` |
 
 `about.html` and `get-involved.html` are kept as redirects to `our-work.html` and `contact.html`.
@@ -85,12 +85,17 @@ content areas (tokens at the top of `assets/css/style.css`). Fonts: Cinzel and M
 Motion is limited to opacity, transform and blur, and everything falls back to still images
 for visitors who turn on "reduce motion".
 
-To replace the home page intro video, regenerate the frames and update `FRAMES` in
-`assets/js/main.js`:
+**Home page intro.** The first scroll, swipe or key press plays `assets/video/intro-reveal.mp4`
+(with a `.webm` fallback) in real time. Scrolling is held until the video has dissolved into the
+logo and the landing buttons appear; "Skip intro" and Escape end it early. It is skipped for
+repeat visits in the same tab, links with a `#anchor`, and visitors who turn on "reduce motion"
+(they see a still picture). To replace the video, re-encode it silent at 1280x720 and keep the
+same file names; if the last frame's logo moves, re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`.
+Caption times (in seconds) are the `data-from` / `data-to` values in `src/pages/index.html`.
 
 ```sh
-ffmpeg -i new-video.mp4 -vf "fps=12,scale=1280:-2" -c:v libwebp -quality 62 assets/frames/lg/f%03d.webp
-ffmpeg -i new-video.mp4 -vf "fps=12,scale=720:-2"  -c:v libwebp -quality 60 assets/frames/sm/f%03d.webp
+ffmpeg -i new.mp4 -an -vf "scale=1280:-2,fps=24" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart assets/video/intro-reveal.mp4
+ffmpeg -i new.mp4 -an -vf "scale=1280:-2,fps=24" -c:v libvpx-vp9 -crf 38 -b:v 0 assets/video/intro-reveal.webm
 ```
 
 ## Going live and custom domain
