@@ -91,13 +91,13 @@ which then plays by itself in real time while the visitor scrolls freely. The vi
 logo and the landing buttons appear. Until then the rest of the page is hidden, so nobody scrolls past
 the intro unseen. "Skip intro" and Escape end it early. It is skipped for repeat visits in the same tab,
 links with a `#anchor`, and visitors who turn on "reduce motion" (they see a still picture). To replace
-the video, re-encode it silent at 1280x720 and keep the same file names (the current video is the 15 s original sped up 1.5x to 10 s: `setpts=PTS/1.5` re-times the frames, so it stays a smooth 24 fps); if the last frame's logo moves,
+the video, re-encode it silent at 1280x720 and keep the same file names (the current video is the 15 s original sped up 2x to 7.5 s: `setpts=PTS/2` re-times the frames, so it stays a smooth 24 fps); if the last frame's logo moves,
 re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`. Caption times (in seconds) are the
 `data-from` / `data-to` values in `src/pages/index.html`.
 
 ```sh
-ffmpeg -i new.mp4 -an -vf "setpts=PTS/1.5,fps=24,scale=1280:-2" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart assets/video/intro-reveal.mp4
-ffmpeg -i new.mp4 -an -vf "setpts=PTS/1.5,fps=24,scale=1280:-2" -c:v libvpx-vp9 -crf 38 -b:v 0 assets/video/intro-reveal.webm
+ffmpeg -i new.mp4 -an -vf "setpts=PTS/2,fps=24,scale=1280:-2" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart assets/video/intro-reveal.mp4
+ffmpeg -i new.mp4 -an -vf "setpts=PTS/2,fps=24,scale=1280:-2" -c:v libvpx-vp9 -crf 38 -b:v 0 assets/video/intro-reveal.webm
 ```
 
 ## Going live and custom domain
