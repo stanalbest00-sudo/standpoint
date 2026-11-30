@@ -15,6 +15,7 @@ Tokens in page bodies:
 Usage: python3 scripts/build.py [output_dir]
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import pathlib
@@ -31,6 +32,9 @@ site = json.loads((SRC / "data/site.json").read_text(encoding="utf-8"))
 episodes = json.loads((SRC / "data/episodes.json").read_text(encoding="utf-8"))["episodes"]
 broadcasts = json.loads((SRC / "data/broadcasts.json").read_text(encoding="utf-8"))["upcoming"]
 SITE = site["site_url"]
+# Cache-busting: ?v=<hash of the file> on assets that change, so a browser can never pair a new page with an old script.
+VERSIONED = ("assets/css/style.css", "assets/js/main.js", "assets/video/intro-reveal.mp4", "assets/video/intro-reveal.webm")
+ASSET_V = {rel: hashlib.sha1((ROOT / rel).read_bytes()).hexdigest()[:8] for rel in VERSIONED}
 WA = site["whatsapp"]
 published = [e for e in episodes if e.get("status") == "published"]
 published.sort(key=lambda e: (e["date"], e.get("episode") or 0), reverse=True)
@@ -251,6 +255,12 @@ RESTORE_JS = ("  <script>(function(){try{var n=performance.getEntriesByType('nav
               "if(!location.hash&&n.type!=='back_forward')history.scrollRestoration='manual'}catch(e){}})();</script>\n")
 
 
+def version_assets(text):
+    for rel, h in ASSET_V.items():
+        text = text.replace(f'"{rel}"', f'"{rel}?v={h}"')
+    return text
+
+
 def page(name, body):
     title = re.search(r"<!--title:(.*?)-->", body).group(1)
     desc = re.search(r"<!--desc:(.*?)-->", body).group(1)
@@ -358,7 +368,7 @@ def main():
     OUT.mkdir(parents=True)
     pages = sorted((SRC / "pages").glob("*.html"))
     for f in pages:
-        (OUT / f.name).write_text(page(f.name, f.read_text(encoding="utf-8")), encoding="utf-8")
+        (OUT / f.name).write_text(version_assets(page(f.name, f.read_text(encoding="utf-8"))), encoding="utf-8")
     for old, new in REDIRECTS.items():
         (OUT / old).write_text(redirect(old, new), encoding="utf-8")
     shutil.copytree(ROOT / "assets", OUT / "assets")
