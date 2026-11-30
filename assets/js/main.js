@@ -40,26 +40,29 @@
     reveals.forEach(function (el) { el.classList.add('is-in'); });
   }
 
-  // ── Scroll-driven intro ────────────────────────────────────────
-  // 0 → P_VIDEO   : video frames scrub with scroll (captions fade in and out)
-  // P_VIDEO → P_SETTLE : camera eases out and the logo artwork crossfades in,
-  //                      aligned so the two logos overlap exactly
-  // P_UI_START → P_UI_END : buttons and values fade in → the landing screen
-  // after that     : the landing screen holds, then the page scrolls on
+  // ── Intro: the first scroll plays the video ────────────────────
+  // idle     → black screen, waiting. The first scroll / swipe / key starts the video.
+  // playing  → the video plays by itself (smooth, real time). Scrolling is held.
+  // settling → the last frame dissolves into the logo artwork, then the buttons
+  //            and values fade in.
+  // done     → normal page. Skipped entirely on revisits, anchors and restored scroll.
   var intro = document.getElementById('intro');
   if (intro && document.documentElement.classList.contains('motion')) {
-    var P_VIDEO = 0.72, P_SETTLE = 0.86, P_UI_START = 0.80, P_UI_END = 0.93;
     // Where the artwork sits relative to the video's last frame (measured offline).
     var ART_W = 0.5352, ART_CX = 0.4984, ART_CY = 0.4472;
     // Logo cluster inside the artwork (fractions of the artwork).
     var LOGO_W = 0.64, LOGO_H = 0.58 / 0.6667, LOGO_CY = 0.495;
+    var SETTLE_MS = 1500, SKIP_SETTLE_MS = 800;
 
     var canvas = intro.querySelector('.intro-canvas');
     var ctx = canvas.getContext('2d');
+    var video = intro.querySelector('.intro-video');
     var captions = [].slice.call(intro.querySelectorAll('.intro-caption'));
     var finalEl = intro.querySelector('.intro-final');
+    var skipBtn = intro.querySelector('.intro-skip');
     var steps = [finalEl.querySelector('.hero-actions')].concat([].slice.call(finalEl.querySelectorAll('.feature')));
     steps.forEach(function (el) { el.setAttribute('data-step', ''); });
+
     var HEADER = 76;
     function measureHeader() {
       var h = document.querySelector('.site-header');
@@ -68,16 +71,18 @@
     }
     measureHeader();
 
-    var FRAMES = 181;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var size = (window.innerWidth * dpr > 1000) ? 'lg' : 'sm';
-    var frames = new Array(FRAMES);
-    var currentP = 0, targetP = 0, ticking = false, lastKey = '';
+    var state = 'idle', t = 0, u = 0;
+    var raf = 0, settleAt = 0, settleMs = SETTLE_MS, uDelay = 0, uMs = 0;
+    var lastTime = -1, lastMove = 0, drawnTime = -1, finalH = 0;
 
     function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
-    function easeInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeOut(x) { return 1 - Math.pow(1 - x, 3); }
+    function easeInOut(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function lerp(a, b, x) { return a + (b - a) * x; }
+    function locked() { return state === 'playing' || state === 'settling'; }
+    function seen() { try { return sessionStorage.getItem('introSeen') === '1'; } catch (e) { return false; } }
+    function markSeen() { try { sessionStorage.setItem('introSeen', '1'); } catch (e) {} }
 
     // Feathered copy of the logo artwork, built once it loads.
     var art = null;
@@ -97,69 +102,20 @@
       x.fillStyle = g; x.fillRect(-c.width, -c.width, c.width * 2, c.width * 2);
       x.restore();
       art = c;
-      requestDraw(true);
+      draw();
     };
+    artImg.src = 'assets/img/hero-wide.webp';
 
-    function src(i) { return 'assets/frames/' + size + '/f' + String(i + 1).padStart(3, '0') + '.webp'; }
-
-    // Load order: first frame, then a coarse pass (every 8th frame) right away.
-    // The rest (and the logo artwork) waits until the visitor starts scrolling
-    // or the browser is idle, so the first paint stays light on mobile data.
-    var order = [0], seen = { 0: true };
-    [8, 4, 2, 1].forEach(function (step) {
-      for (var i = 0; i < FRAMES; i += step) if (!seen[i]) { seen[i] = true; order.push(i); }
-    });
-    var limit = Math.ceil(FRAMES / 8), cursor = 0, inflight = 0;
-    function idxNow() { return Math.round(clamp(currentP / P_VIDEO) * (FRAMES - 1)); }
-    function pump() {
-      while (inflight < 6 && cursor < limit) {
-        (function (i) {
-          var img = new Image();
-          img.decoding = 'async';
-          inflight++;
-          img.onload = function () {
-            frames[i] = img; inflight--;
-            if (i === 0 || Math.abs(i - idxNow()) < 4) requestDraw(true);
-            pump();
-          };
-          img.onerror = function () { inflight--; pump(); };
-          img.src = src(i);
-        })(order[cursor++]);
-      }
-    }
-    var fullLoad = false;
-    function loadRest() {
-      if (fullLoad) return;
-      fullLoad = true;
-      limit = order.length;
-      artImg.src = 'assets/img/hero-wide.webp';
-      pump();
-    }
-    pump();
-    window.addEventListener('scroll', loadRest, { passive: true, once: true });
-    if ('requestIdleCallback' in window) requestIdleCallback(loadRest, { timeout: 4000 });
-    else setTimeout(loadRest, 3000);
-
-    function nearestLoaded(i) {
-      for (var d = 0; d < FRAMES; d++) {
-        if (frames[i - d]) return frames[i - d];
-        if (frames[i + d]) return frames[i + d];
-      }
-      return null;
-    }
-
-    var finalH = 0;
     function resize() {
       measureHeader();
       canvas.width = Math.round(canvas.clientWidth * dpr);
       canvas.height = Math.round(canvas.clientHeight * dpr);
       finalH = finalEl.offsetHeight * dpr;
-      lastKey = '';
-      requestDraw(true);
+      draw();
     }
 
-    // Rect of a video frame drawn at rest (cover on wide screens; on tall screens keep
-    // the centre ~half of the frame visible so the logo is never cropped).
+    // Rect of the video frame at rest (cover on wide screens; on tall screens keep the
+    // centre ~half of the frame visible so the logo is never cropped).
     function videoRect(iw, ih) {
       var cw = canvas.width, ch = canvas.height;
       var scale = Math.min(Math.max(cw / iw, ch / ih), cw / (iw * 0.5));
@@ -189,60 +145,46 @@
       ctx.fillStyle = g; ctx.fillRect(0, y + h - f, cw, f + 1);
     }
 
-    function draw(p, force) {
-      var idx = Math.round(clamp(p / P_VIDEO) * (FRAMES - 1));
-      var t = easeInOut(clamp((p - P_VIDEO) / (P_SETTLE - P_VIDEO)));
-      var key = idx + ':' + t.toFixed(3) + ':' + (art ? 1 : 0);
-      if (!force && key === lastKey) return;
-      var img = nearestLoaded(idx);
-      if (!img) return;
-      lastKey = key;
-
+    function draw() {
       var cw = canvas.width, ch = canvas.height;
+      if (!cw || !ch) return;
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, cw, ch);
-
-      var r = videoRect(img.naturalWidth, img.naturalHeight);
+      var hasVideo = video.videoWidth > 0 && video.readyState >= 2;
+      var r = hasVideo ? videoRect(video.videoWidth, video.videoHeight) : null;
       if (t <= 0 || !art) {
-        ctx.drawImage(img, r.x, r.y, r.w, r.h);
-        feather(r.y, r.h);
+        if (r) { ctx.drawImage(video, r.x, r.y, r.w, r.h); feather(r.y, r.h); }
         return;
       }
-      // Artwork aligned to the video at rest, then eased to its end position.
-      var a0 = { cx: r.x + ART_CX * r.w, cy: r.y + ART_CY * r.h, w: ART_W * r.w };
+      // Artwork aligned to the video's last frame, then eased to its end position.
+      var rr = r || videoRect(1280, 720);
+      var a0 = { cx: rr.x + ART_CX * rr.w, cy: rr.y + ART_CY * rr.h, w: ART_W * rr.w };
       var a1 = artEnd();
       var a = { cx: lerp(a0.cx, a1.cx, t), cy: lerp(a0.cy, a1.cy, t), w: lerp(a0.w, a1.w, t) };
-      var k = a.w / a0.w;
-      var vw = r.w * k, vh = r.h * k;
-      var vx = a.cx - ART_CX * vw, vy = a.cy - ART_CY * vh;
-
-      ctx.globalAlpha = 1 - t;
-      ctx.drawImage(img, vx, vy, vw, vh);
-      ctx.globalAlpha = 1;
-      feather(vy, vh);
+      if (r && t < 1) {
+        var k = a.w / a0.w, vw = rr.w * k, vh = rr.h * k;
+        var vx = a.cx - ART_CX * vw, vy = a.cy - ART_CY * vh;
+        ctx.globalAlpha = 1 - t;
+        ctx.drawImage(video, vx, vy, vw, vh);
+        ctx.globalAlpha = 1;
+        feather(vy, vh);
+      }
       var ah = a.w * (art.height / art.width);
       ctx.globalAlpha = t;
       ctx.drawImage(art, a.cx - a.w / 2, a.cy - ah / 2, a.w, ah);
       ctx.globalAlpha = 1;
     }
 
-    function progress() {
-      var r = intro.getBoundingClientRect();
-      var total = r.height - (window.innerHeight - HEADER);
-      return clamp((HEADER - r.top) / total);
-    }
-
-    function updateOverlay(p) {
+    function updateOverlay(time) {
       captions.forEach(function (c) {
-        var from = +c.dataset.from, to = +c.dataset.to, fade = 0.045;
+        var from = +c.dataset.from, to = +c.dataset.to, fade = 0.5;
         var o = 0;
-        if (p >= from && p <= to) o = Math.min(1, (p - from) / fade, (to - p) / fade);
+        if (state === 'playing' && time >= from && time <= to) o = Math.min(1, (time - from) / fade, (to - time) / fade);
         c.style.opacity = o.toFixed(3);
         c.style.transform = 'translateY(' + ((1 - o) * 10).toFixed(1) + 'px)';
         c.style.filter = o < 0.98 ? 'blur(' + ((1 - o) * 6).toFixed(1) + 'px)' : 'none';
       });
-      var u = clamp((p - P_UI_START) / (P_UI_END - P_UI_START));
       finalEl.style.setProperty('--t', u.toFixed(3));
       steps.forEach(function (el, i) {
         var e = easeOut(clamp((u - i * 0.1) / 0.6));
@@ -250,71 +192,105 @@
         el.style.transform = e < 1 ? 'translateY(' + ((1 - e) * 14).toFixed(1) + 'px)' : 'none';
         el.style.filter = e < 0.98 ? 'blur(' + ((1 - e) * 6).toFixed(1) + 'px)' : 'none';
       });
-      var isFinal = u > 0.7;
-      if (isFinal !== intro.classList.contains('final')) {
-        intro.classList.toggle('final', isFinal);
+    }
+
+    function complete() {
+      cancelAnimationFrame(raf);
+      try { video.pause(); } catch (e) {}
+      state = 'done'; t = 1; u = 1;
+      intro.classList.add('scrolled', 'final');
+      markSeen();
+      updateOverlay(0);
+      draw();
+    }
+
+    function settle(ms) {
+      if (state !== 'playing') return;
+      state = 'settling';
+      settleAt = performance.now();
+      settleMs = ms; uDelay = ms * 0.6; uMs = ms * 0.8;
+    }
+
+    function tick(now) {
+      var time = video.currentTime;
+      if (state === 'playing') {
+        if (time !== lastTime) { lastTime = time; lastMove = now; }
+        else if (now - lastMove > (time < 0.1 ? 7000 : 9000)) { complete(); return; } // stalled: never trap the visitor
+        if (video.ended || (video.duration && time >= video.duration - 0.04)) settle(SETTLE_MS);
+        else if (time !== drawnTime) { drawnTime = time; draw(); }
       }
-      intro.classList.toggle('scrolled', p > 0.02);
-    }
-
-    function loop() {
-      // Light smoothing so fast flicks still read as motion, not jumps.
-      currentP += (targetP - currentP) * 0.2;
-      if (Math.abs(targetP - currentP) < 0.0004) currentP = targetP;
-      draw(currentP, false);
-      updateOverlay(currentP);
-      if (currentP !== targetP) requestAnimationFrame(loop); else ticking = false;
-    }
-
-    function requestDraw(force) {
-      if (force) { draw(currentP, true); updateOverlay(currentP); }
-      if (!ticking) { ticking = true; requestAnimationFrame(loop); }
-    }
-
-    function onScroll() {
-      targetP = progress();
-      requestDraw(false);
-    }
-
-    // Keyboard users: focusing the landing buttons scrolls the landing screen into view.
-    finalEl.addEventListener('focusin', function () {
-      if (!intro.classList.contains('final')) {
-        var total = intro.offsetHeight - (window.innerHeight - HEADER);
-        window.scrollTo(0, intro.offsetTop - HEADER + total * 0.95);
+      if (state === 'settling') {
+        var el = now - settleAt;
+        t = easeInOut(clamp(el / settleMs));
+        u = clamp((el - uDelay) / uMs);
+        draw();
+        if (el >= uDelay + uMs + 100) { complete(); return; }
       }
+      updateOverlay(time);
+      if (locked()) raf = requestAnimationFrame(tick);
+    }
+
+    function begin() {
+      if (state !== 'idle') return;
+      state = 'playing';
+      lastMove = performance.now();
+      intro.classList.add('scrolled');
+      video.muted = true;
+      var p = video.play();
+      if (p && p.catch) p.catch(complete);
+      raf = requestAnimationFrame(tick);
+    }
+
+    function skip() {
+      if (state === 'idle') complete();
+      else if (state === 'playing') { try { video.pause(); } catch (e) {} settle(SKIP_SETTLE_MS); }
+      else if (state === 'settling') complete();
+    }
+
+    // Start on the first scroll, swipe or key press; hold scrolling while it plays.
+    var touchY = null;
+    function isControl(el) { return el && el.closest && el.closest('button, a, input, textarea, select, summary'); }
+    window.addEventListener('wheel', function (e) {
+      if (state === 'idle') { if (e.deltaY > 4) { e.preventDefault(); begin(); } }
+      else if (locked()) e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('touchstart', function (e) { touchY = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener('touchmove', function (e) {
+      if (state === 'idle') {
+        if (touchY !== null && touchY - e.touches[0].clientY > 14) { if (e.cancelable) e.preventDefault(); begin(); }
+      } else if (locked() && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && locked()) { skip(); return; }
+      if (isControl(e.target)) return;
+      var down = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Spacebar' || e.key === 'End';
+      if (state === 'idle' && down) { e.preventDefault(); begin(); }
+      else if (locked() && (down || e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home')) e.preventDefault();
     });
+    window.addEventListener('scroll', function () {
+      if (window.scrollY > 4 && (state === 'idle' || locked())) {
+        window.scrollTo(0, 0);
+        if (state === 'idle') begin();
+      }
+    }, { passive: true });
 
-    window.addEventListener('scroll', onScroll, { passive: true });
+    skipBtn.addEventListener('click', skip);
+    // Keyboard users who tab into the landing buttons get the finished screen at once.
+    finalEl.addEventListener('focusin', function () { if (state !== 'done') complete(); });
+    video.addEventListener('ended', function () { if (state === 'playing') settle(SETTLE_MS); });
+    video.addEventListener('error', function () { if (state !== 'done') complete(); });
+    video.addEventListener('loadeddata', function () { if (state === 'idle') draw(); });
     window.addEventListener('resize', resize);
-    resize();
-    targetP = currentP = progress();
-    requestDraw(true);
-  }
 
-  // ── Video modal ────────────────────────────────────────────────
-  var modal = document.getElementById('video-modal');
-  if (modal) {
-    var video = modal.querySelector('video');
-    var openBtns = document.querySelectorAll('[data-video-open]');
-    function close() {
-      if (!modal.open) return;
-      video.pause();
-      if (reduceMotion) { modal.close(); return; }
-      modal.classList.add('closing');
-      setTimeout(function () { modal.classList.remove('closing'); modal.close(); }, 160);
+    var skipNow = window.scrollY > 40 || !!location.hash || seen();
+    resize();
+    if (skipNow) {
+      complete();
+    } else {
+      video.preload = 'auto';
+      video.load();
+      updateOverlay(0);
     }
-    openBtns.forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (typeof modal.showModal !== 'function') { window.location.href = video.querySelector('source').src; return; }
-        modal.showModal();
-        video.currentTime = 0;
-        var p = video.play(); if (p && p.catch) p.catch(function () {});
-      });
-    });
-    modal.querySelector('[data-video-close]').addEventListener('click', close);
-    modal.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
-    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
-    video.addEventListener('ended', close);
   }
 
   // ── Click-to-play YouTube players ──────────────────────────────

@@ -2,18 +2,24 @@
 <!--desc:Standpoint Seychelles brings people together to discuss the decisions shaping our islands, through live podcasts, street interviews and youth forums.-->
 <h1 class="sr-only">Standpoint Seychelles — Where Truth Ignites Transformation</h1>
 
-<!-- Scroll-driven intro. JS draws video frames to the canvas as you scroll.
-     Without JS or with reduced motion, the static picture is shown instead. -->
+<!-- Intro. The first scroll starts the video and it plays by itself (smooth, 24 fps)
+     until the landing screen below appears. Scrolling is held while it plays.
+     Without JS or with reduced motion, the still picture is shown instead. -->
 <section class="intro" id="intro" aria-label="Introduction">
   <div class="intro-sticky">
     <picture class="intro-still">
       <source media="(max-aspect-ratio: 4/5)" srcset="assets/img/hero-tall.webp">
       <img src="assets/img/hero-wide.webp" width="1536" height="1024" alt="Standpoint Seychelles logo: an eagle before a sword and flame above granite mountains. Where Truth Ignites Transformation.">
     </picture>
+    <video class="intro-video" muted playsinline preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture disableremoteplayback>
+      <source src="assets/video/intro-reveal.mp4" type="video/mp4">
+      <source src="assets/video/intro-reveal.webm" type="video/webm">
+    </video>
     <canvas class="intro-canvas" aria-hidden="true"></canvas>
     <div class="intro-vignette" aria-hidden="true"></div>
-    <p class="intro-caption" data-from="0.14" data-to="0.34">Every citizen has a voice.</p>
-    <p class="intro-caption" data-from="0.40" data-to="0.60">Knowledge gives it strength.</p>
+    <p class="intro-caption" data-from="2.6" data-to="5.8">Every citizen has a voice.</p>
+    <p class="intro-caption" data-from="6.4" data-to="9.4">Knowledge gives it strength.</p>
+    <button class="intro-skip" type="button">Skip intro</button>
     <div class="intro-hint" aria-hidden="true"><span>Scroll</span><i></i></div>
 
     <!-- The landing screen the intro settles on (matches the brand mockup). -->
