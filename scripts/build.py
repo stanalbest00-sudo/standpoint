@@ -292,7 +292,7 @@ def page(name, body):
   <meta name="theme-color" content="#070504">
   <link rel="icon" href="assets/img/icon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/icon-180.png">
-  <script>document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion');</script>
+  <script>document.documentElement.classList.add('js');document.documentElement.classList.add('motion');</script>
 {RESTORE_JS if name == 'index.html' else ''}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

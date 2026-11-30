@@ -344,7 +344,7 @@ details > div { padding: 0 22px 20px; color: var(--muted); }
 .intro-still img { width: 100%; height: 100%; object-fit: contain; background: #000;
   -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 45%, #000 60%, transparent 100%);
           mask-image: radial-gradient(ellipse 75% 80% at 50% 45%, #000 60%, transparent 100%); }
-.intro-canvas, .intro-caption, .intro-hint, .intro-vignette, .intro-skip, .intro-replay { display: none; }
+.intro-canvas, .intro-caption, .intro-hint, .intro-vignette, .intro-skip { display: none; }
 .intro-video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 .intro-final { position: relative; z-index: 3; padding: 0 0 clamp(20px, 4vh, 40px); }
 .intro-final::before { content: ""; position: absolute; inset: -24px 0 0; z-index: -1; pointer-events: none;
@@ -383,12 +383,11 @@ html.intro-gate main > section:not(.intro), html.intro-gate .site-footer { displ
 @keyframes hint-bob { 0%, 100% { transform: translateY(0) rotate(45deg); opacity: .5; } 50% { transform: translateY(8px) rotate(45deg); opacity: 1; } }
 @media (max-width: 480px) { .js.motion .intro-hint { font-size: .86rem; letter-spacing: .22em; } }
 .intro.scrolled .intro-hint { opacity: 0; visibility: hidden; pointer-events: none; }
-.js.motion .intro-skip, .js:not(.motion) .intro-replay { display: inline-flex; position: absolute; top: 14px; right: 16px; z-index: 5; align-items: center; padding: 8px 16px; border-radius: 999px;
+.js.motion .intro-skip { display: inline-flex; position: absolute; top: 14px; right: 16px; z-index: 5; align-items: center; padding: 8px 16px; border-radius: 999px;
   border: 1px solid rgba(232,168,64,.55); background: rgba(0,0,0,.45); color: var(--gold-light); font: 600 .74rem/1 var(--font); letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
   backdrop-filter: blur(6px); transition: opacity .3s var(--ease-out), background-color .2s; }
-.js.motion .intro-skip:hover, .js:not(.motion) .intro-replay:hover { background: rgba(232,168,64,.2); }
-.js.motion .intro-skip:active, .js:not(.motion) .intro-replay:active { transform: scale(.97); }
-.js:not(.motion) .intro-replay svg { width: 14px; height: 14px; margin-right: 8px; }
+.js.motion .intro-skip:hover { background: rgba(232,168,64,.2); }
+.js.motion .intro-skip:active { transform: scale(.97); }
 .js.motion .intro.final .intro-skip { display: none; }
 html { overscroll-behavior-y: none; }
 .js .intro-final { position: absolute; left: 0; right: 0; bottom: 0; }
