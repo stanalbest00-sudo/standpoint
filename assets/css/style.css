@@ -42,7 +42,7 @@
 }
 
 /* Dark (banner) tokens */
-.site-header, .intro, .hero-after, .page-hero, .wa-band, .site-footer, .video-modal, .on-dark {
+.site-header, .intro, .hero-after, .page-hero, .wa-band, .site-footer {
   --bg: #0b0806;
   --surface: #17110d;
   --surface-alt: #211812;
@@ -281,7 +281,7 @@ a.card:hover { border-color: var(--accent-line); }
 .pillar { border-radius: 14px; padding: 24px; background: var(--surface-alt); border: 1px solid var(--border); border-top: 4px solid var(--c, var(--accent)); }
 .pillar .who { font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; color: var(--c, var(--accent)); }
 .pillar ul { margin: 0; color: var(--muted); }
-.c-blue { --c: #1e40af; } .c-yellow { --c: #854d0e; } .c-red { --c: #991b1b; } .c-green { --c: #166534; }
+.c-blue { --c: #1e40af; } .c-yellow { --c: #854d0e; } .c-green { --c: #166534; }
 .checks { margin-top: 20px; padding: 18px 22px; border: 1px dashed var(--accent-line); border-radius: 12px; color: var(--muted); }
 .checks strong { color: var(--heading); }
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
@@ -316,9 +316,6 @@ summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: var(--a
 details[open] summary::after { content: "–"; }
 details > div { padding: 0 22px 20px; color: var(--muted); }
 .callout { border-left: 3px solid var(--accent-line); background: var(--accent-soft); padding: 18px 22px; border-radius: 0 12px 12px 0; }
-.cta-band { border-radius: 20px; padding: clamp(28px, 5vw, 56px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
-.cta-band h2 { margin: 0 0 6px; }
-.cta-band p { margin: 0; color: var(--muted); max-width: 560px; }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 40px; align-items: center; }
 .split img { border-radius: 18px; box-shadow: var(--shadow); }
 .split p { color: var(--muted); }
