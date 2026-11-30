@@ -245,6 +245,12 @@ def footer_socials():
     return "\n            ".join(items)
 
 
+# Home page only: on a reload or fresh visit the browser must not restore a scrolled position,
+# otherwise the intro would start mid-zone. Back/forward and #anchors keep normal restoration.
+RESTORE_JS = ("  <script>(function(){try{var n=performance.getEntriesByType('navigation')[0]||{};"
+              "if(!location.hash&&n.type!=='back_forward')history.scrollRestoration='manual'}catch(e){}})();</script>\n")
+
+
 def page(name, body):
     title = re.search(r"<!--title:(.*?)-->", body).group(1)
     desc = re.search(r"<!--desc:(.*?)-->", body).group(1)
@@ -277,6 +283,7 @@ def page(name, body):
   <link rel="icon" href="assets/img/icon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/icon-180.png">
   <script>document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion');</script>
+{RESTORE_JS if name == 'index.html' else ''}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
