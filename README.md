@@ -86,14 +86,21 @@ Motion is limited to opacity, transform and blur, and everything falls back to s
 for visitors who turn on "reduce motion".
 
 **Home page intro.** A tall scroll zone with the stage pinned inside it. Scroll position never moves
-the picture; the first scroll just starts `assets/video/intro-reveal.mp4` (with a `.webm` fallback),
-which then plays by itself in real time while the visitor scrolls freely. The video dissolves into the
-logo and the landing buttons appear. Until then the rest of the page is hidden, so nobody scrolls past
-the intro unseen. A reload or fresh visit always starts at the top and plays it. A clear "Scroll to begin" (or "Swipe up to begin") prompt shows first; if a phone blocks autoplay it asks for a tap. "Skip intro" and Escape end it early. It is skipped for repeat visits in the same tab,
-links with a `#anchor`, and visitors whose system asks to reduce motion (they get the finished hero, with a "Play intro" button to choose the video). To replace
-the video, re-encode it silent at 1280x720 and keep the same file names (the current video is the 15 s original sped up 2x to 7.5 s: `setpts=PTS/2` re-times the frames, so it stays a smooth 24 fps); if the last frame's logo moves,
-re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`. Caption times (in seconds) are the
-`data-from` / `data-to` values in `src/pages/index.html`.
+the picture; the first scroll starts `assets/video/intro-reveal.mp4` (with a `.webm` fallback), which
+then plays by itself in real time while the visitor scrolls freely. The video dissolves into the logo
+and the landing buttons appear. Until then the rest of the page is hidden, so nobody scrolls past the
+intro unseen.
+
+- A reload or a fresh visit always starts at the top and plays it. It is skipped only when the visitor
+  clicks through from another page of the site, follows an `#anchor` link or presses Back.
+- A clear "Scroll to begin" (or "Swipe up to begin") prompt shows first. If a phone blocks autoplay it
+  asks for a tap. "Skip intro" and Escape end it early.
+- It plays for everyone, including PCs that report "reduce motion". That is a deliberate choice by the
+  site owner; "Skip intro" is always on screen. Without JavaScript a still picture is shown.
+- To replace the video, re-encode it silent at 1280x720 and keep the same file names (the current video
+  is the 15 s original sped up 2x to 7.5 s; `setpts=PTS/2` re-times the frames so it stays a smooth
+  24 fps). If the last frame's logo moves, re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`.
+  Caption times (in seconds) are the `data-from` / `data-to` values in `src/pages/index.html`.
 
 ```sh
 ffmpeg -i new.mp4 -an -vf "setpts=PTS/2,fps=24,scale=1280:-2" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart assets/video/intro-reveal.mp4

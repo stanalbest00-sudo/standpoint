@@ -51,9 +51,6 @@
   //            anchors and restored scroll.
   var intro = document.getElementById('intro');
   if (intro) {
-    // Visitors whose system asks to reduce motion get the finished hero (same soft-edged picture),
-    // plus a "Play intro" button to choose the video themselves.
-    var motionOn = document.documentElement.classList.contains('motion');
     // Where the artwork sits relative to the video's last frame (measured offline).
     var ART_W = 0.5352, ART_CX = 0.4984, ART_CY = 0.4472;
     // Logo cluster inside the artwork (fractions of the artwork).
@@ -300,20 +297,6 @@
     window.addEventListener('touchend', function () { if (state === 'idle' && (tapNeeded || window.scrollY > 4)) begin(); }, { passive: true });
     intro.addEventListener('click', function (e) { if (state === 'idle' && !e.target.closest('.intro-skip')) begin(); });
 
-    var replayBtn = intro.querySelector('.intro-replay');
-    function replay() {
-      var root = document.documentElement;
-      root.classList.add('motion', 'intro-gate');
-      intro.classList.remove('final', 'no-zone', 'scrolled');
-      state = 'idle'; t = 0; u = 0; tapNeeded = false; blocked = 0; drawnTime = -1; lastTime = -1;
-      video.preload = 'auto';
-      video.load();
-      window.scrollTo(0, 0);
-      resize();
-      updateOverlay(0);
-      begin();
-    }
-    if (replayBtn) replayBtn.addEventListener('click', replay);
     skipBtn.addEventListener('click', skip);
     // Keyboard users who tab into the landing buttons get the finished screen at once.
     finalEl.addEventListener('focusin', function () { if (state !== 'done') complete(); });
@@ -347,7 +330,7 @@
     // #anchor, or comes back with the Back button. A reload or a fresh visit always plays from the top.
     var navEntry = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
     var fromSite = navEntry.type === 'navigate' && document.referrer.indexOf(location.origin) === 0;
-    var skipNow = !motionOn || !!location.hash || fromSite || navEntry.type === 'back_forward';
+    var skipNow = !!location.hash || fromSite || navEntry.type === 'back_forward';
     if (!skipNow) window.scrollTo(0, 0); // never resume mid-zone with the video not started
     resize();
     if (skipNow) {
