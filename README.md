@@ -89,7 +89,7 @@ for visitors who turn on "reduce motion".
 the picture; the first scroll just starts `assets/video/intro-reveal.mp4` (with a `.webm` fallback),
 which then plays by itself in real time while the visitor scrolls freely. The video dissolves into the
 logo and the landing buttons appear. Until then the rest of the page is hidden, so nobody scrolls past
-the intro unseen. "Skip intro" and Escape end it early. It is skipped for repeat visits in the same tab,
+the intro unseen. A reload or fresh visit always starts at the top and plays it. A clear "Scroll to begin" (or "Swipe up to begin") prompt shows first; if a phone blocks autoplay it asks for a tap. "Skip intro" and Escape end it early. It is skipped for repeat visits in the same tab,
 links with a `#anchor`, and visitors who turn on "reduce motion" (they see a still picture). To replace
 the video, re-encode it silent at 1280x720 and keep the same file names (the current video is the 15 s original sped up 2x to 7.5 s: `setpts=PTS/2` re-times the frames, so it stays a smooth 24 fps); if the last frame's logo moves,
 re-measure `ART_W/ART_CX/ART_CY` in `assets/js/main.js`. Caption times (in seconds) are the

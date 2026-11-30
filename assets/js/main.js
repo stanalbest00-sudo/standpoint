@@ -63,6 +63,9 @@
     var captions = [].slice.call(intro.querySelectorAll('.intro-caption'));
     var finalEl = intro.querySelector('.intro-final');
     var skipBtn = intro.querySelector('.intro-skip');
+    var hintText = intro.querySelector('.intro-hint span');
+    hintText.textContent = window.matchMedia('(hover: none)').matches ? 'Swipe up to begin' : 'Scroll to begin';
+    var tapNeeded = false, blocked = 0;
     var steps = [finalEl.querySelector('.hero-actions')].concat([].slice.call(finalEl.querySelectorAll('.feature')));
     steps.forEach(function (el) { el.setAttribute('data-step', ''); });
 
@@ -84,8 +87,6 @@
     function easeInOut(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
     function lerp(a, b, x) { return a + (b - a) * x; }
     function locked() { return state === 'playing' || state === 'settling'; }
-    function seen() { try { return sessionStorage.getItem('introSeen') === '1'; } catch (e) { return false; } }
-    function markSeen() { try { sessionStorage.setItem('introSeen', '1'); } catch (e) {} }
 
     // Feathered copy of the logo artwork, built once it loads.
     var art = null;
@@ -205,7 +206,6 @@
       // At the top of the page, drop the empty scroll zone. Mid-zone, keep it so the page does not jump.
       if (window.scrollY < 4) intro.classList.add('no-zone');
       intro.classList.add('scrolled', 'final');
-      markSeen();
       updateOverlay(0);
       draw();
     }
@@ -243,7 +243,16 @@
       intro.classList.add('scrolled');
       video.muted = true;
       var p = video.play();
-      if (p && p.catch) p.catch(complete);
+      if (p && p.catch) p.catch(function () {
+        if (state !== 'playing') return;
+        // The browser blocked autoplay (for example iPhone Low Power Mode). Ask for a tap
+        // rather than skipping the video; give up after three blocked tries.
+        cancelAnimationFrame(raf);
+        if (++blocked >= 3) { complete(); return; }
+        state = 'idle'; tapNeeded = true;
+        intro.classList.remove('scrolled');
+        hintText.textContent = 'Tap to play';
+      });
       raf = requestAnimationFrame(tick);
     }
 
@@ -255,9 +264,16 @@
 
     // Any scroll starts the video. After that, scrolling is free and does not touch the picture.
     window.addEventListener('scroll', function () {
-      if (state === 'idle' && window.scrollY > 4) begin();
+      // After a blocked autoplay, only a real tap may retry (scroll events cannot count as one).
+      if (state === 'idle' && !tapNeeded && window.scrollY > 4) begin();
     }, { passive: true });
-    window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && locked()) skip(); });
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && locked()) skip();
+      else if (state === 'idle' && tapNeeded && e.key !== 'Escape' && e.key !== 'Tab') begin();
+    });
+    // A finger lifting after a swipe, or a click on the stage, also starts it (and counts as the tap some phones need).
+    window.addEventListener('touchend', function () { if (state === 'idle' && (tapNeeded || window.scrollY > 4)) begin(); }, { passive: true });
+    intro.addEventListener('click', function (e) { if (state === 'idle' && !e.target.closest('.intro-skip')) begin(); });
 
     skipBtn.addEventListener('click', skip);
     // Keyboard users who tab into the landing buttons get the finished screen at once.
@@ -267,7 +283,12 @@
     video.addEventListener('loadeddata', function () { if (state === 'idle') draw(); });
     window.addEventListener('resize', resize);
 
-    var skipNow = window.scrollY > 40 || !!location.hash || seen();
+    // Skip only when the visitor clicks through from another page of this site, follows an
+    // #anchor, or comes back with the Back button. A reload or a fresh visit always plays from the top.
+    var navEntry = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+    var fromSite = navEntry.type === 'navigate' && document.referrer.indexOf(location.origin) === 0;
+    var skipNow = !!location.hash || fromSite || navEntry.type === 'back_forward';
+    if (!skipNow) window.scrollTo(0, 0); // never resume mid-zone with the video not started
     resize();
     if (skipNow) {
       complete();
