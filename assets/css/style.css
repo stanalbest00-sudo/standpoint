@@ -330,6 +330,30 @@ details > div { padding: 0 22px 20px; color: var(--muted); }
 .footer-logo { width: 120px; height: auto; margin-bottom: 14px; }
 .footer-bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.1); font-size: .85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
 
+/* ── Question form and privacy notice ─────────────────── */
+.question-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; align-items: start; }
+@media (max-width: 860px) { .question-wrap { grid-template-columns: 1fr; gap: 24px; } }
+form .field { display: grid; gap: 6px; margin-bottom: 16px; }
+label { font-weight: 600; font-size: .92rem; color: var(--heading); }
+label .opt { font-weight: 400; color: var(--muted); }
+input, textarea, select { font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); width: 100%; }
+textarea { resize: vertical; min-height: 120px; }
+input:focus, textarea:focus, select:focus { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+.field .count { text-align: right; font-size: .8rem; color: var(--muted); }
+.check { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; font-size: .94rem; color: var(--muted); margin: 6px 0 18px; }
+.check input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: var(--accent); }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.form-status { margin: 14px 0 0; min-height: 1.6em; font-weight: 600; }
+.form-status.ok { color: #166534; }
+.form-status.err { color: #991b1b; }
+.prose { max-width: 760px; }
+.prose h2 { font-size: 1.35rem; margin: 2em 0 .5em; }
+.prose h2:first-child { margin-top: 0; }
+.prose ul { padding-left: 1.2em; }
+.prose li { margin-bottom: .6em; color: var(--muted); }
+.prose p { color: var(--muted); }
+.prose strong { color: var(--text); }
+
 /* ── Motion ───────────────────────────────────────────── */
 .js .reveal { opacity: 0; transform: translateY(14px); filter: blur(4px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out), filter .6s var(--ease-out); transition-delay: var(--d, 0ms); }
 .js .reveal.is-in { opacity: 1; transform: none; filter: none; }

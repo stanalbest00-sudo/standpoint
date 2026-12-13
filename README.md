@@ -69,6 +69,12 @@ nothing. Add `"locked_fields": ["summary"]` to a record to protect a field, or s
 **Change a social link.** Edit `src/data/site.json` only; the homepage, Watch page,
 Contact page and footer all read from it. Record how you verified the link in `evidence`.
 
+## Visitor questions (Cloudflare D1)
+
+`worker/` holds a small Cloudflare Worker and its D1 schema that save questions sent through an optional form on the Contact
+page. The form is hidden until `questions.endpoint` in `src/data/site.json` is set. Setup, backup, restore, health and rollback
+are in `worker/README.md`; the privacy notice is `src/pages/privacy.html`.
+
 ## Checks
 
 `python3 scripts/check.py` runs on every pull request and before every deploy. It fails if:

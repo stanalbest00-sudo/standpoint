@@ -1,0 +1,30 @@
+# Standpoint Seychelles: visitor questions Worker.
+# No secret is stored in this file. The one secret is set with:  npx wrangler secret put RATE_LIMIT_SECRET
+name = "standpoint-questions"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "standpoint"
+# The database ID is an identifier, not a secret.
+database_id = "db7a5f33-2c9f-4e9e-a774-96cd928893dc"
+migrations_dir = "migrations"
+
+[vars]
+# Websites allowed to call the API from a browser (comma-separated origins). Keep in step with src/data/site.json.
+ALLOWED_ORIGINS = "https://stanalbest00-sudo.github.io"
+# Version of the privacy notice a visitor agreed to; stored with each question. Bump it when the notice changes.
+PRIVACY_VERSION = "2026-12-13"
+RATE_LIMIT_PER_HOUR = "8"
+GLOBAL_DAILY_CAP = "300"
+# Retention: contact details are removed after 90 days; the whole entry after 365 days. Owner to approve.
+CONTACT_RETENTION_DAYS = "90"
+RETENTION_DAYS = "365"
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[observability]
+enabled = false

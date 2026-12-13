@@ -378,6 +378,58 @@
     if (replay && !remaining) replay.hidden = false;
   }
 
+  // ── Question form ──────────────────────────────────────────────
+  // Posts one JSON message to the Standpoint questions Worker. Nothing is kept in the browser.
+  // The key is chosen once per attempt, so pressing send again after a network error cannot make a duplicate.
+  var qform = document.getElementById('question-form');
+  if (qform) {
+    var qStatus = qform.querySelector('.form-status');
+    var qSend = qform.querySelector('button[type=submit]');
+    var qCount = qform.querySelector('.count');
+    var qBox = qform.elements.question;
+    var newKey = function () {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      var b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+      var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    };
+    var qKey = newKey();
+    var say = function (kind, text) { qStatus.className = 'form-status' + (kind ? ' ' + kind : ''); qStatus.textContent = text; };
+    qBox.addEventListener('input', function () { qCount.textContent = qBox.value.length + ' / 1000'; });
+    qform.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (qSend.disabled) return;
+      var question = qBox.value.trim();
+      if (question.length < 10) { say('err', 'Please write at least 10 characters.'); qBox.focus(); return; }
+      if (!qform.elements.consent.checked) { say('err', 'Please tick the box to agree before sending.'); qform.elements.consent.focus(); return; }
+      qSend.disabled = true;
+      say('', 'Sending…');
+      fetch(qform.dataset.endpoint, {
+        method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key: qKey, question: question, name: qform.elements.name.value, contact: qform.elements.contact.value,
+          language: qform.elements.language.value, consent: true, website: qform.elements.website.value,
+        }),
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok && data.ok, status: res.status, data: data }; });
+      }).then(function (r) {
+        if (r.ok) {
+          var ref = String(r.data.ref || '').slice(0, 8);
+          qform.reset(); qCount.textContent = '0 / 1000'; qKey = newKey();
+          say('ok', 'Thank you. We have received your question.' + (ref ? ' Your reference is ' + ref + '. Keep it if you ever want us to delete your question.' : ''));
+        } else if (r.status === 400 || r.status === 429) {
+          say('err', r.data.message || 'We could not accept that. Please check what you wrote and try again.');
+        } else {
+          say('err', 'We could not send your question just now. Please try again, or send it to us on WhatsApp.');
+        }
+      }).catch(function () {
+        say('err', 'We could not reach the server. Please try again, or send your question on WhatsApp.');
+      }).then(function () { qSend.disabled = false; });
+    });
+  }
+
   // ── Quiz ───────────────────────────────────────────────────────
   document.querySelectorAll('.quiz').forEach(function (quiz) {
     var total = quiz.querySelectorAll('.q').length;

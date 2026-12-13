@@ -36,5 +36,10 @@
     "invite_crs": "Ou annan en kestyon pour nou prosen diskisyon? Anvoy nou en mesaz lo WhatsApp.",
     "call_note_en": "You can also call this number on WhatsApp.",
     "evidence": "Supplied in the handover; matches 'Calls & WhatsApp: +248 2628049' on the YouTube channel."
+  },
+  "questions": {
+    "_note": "Visitor question form. It is rendered ONLY when endpoint is set, so nothing appears until the Cloudflare Worker (worker/) is deployed and tested. privacy_version must equal PRIVACY_VERSION in worker/wrangler.toml and change whenever privacy.html changes in a way that affects what is collected.",
+    "endpoint": "",
+    "privacy_version": "2026-12-13"
   }
 }

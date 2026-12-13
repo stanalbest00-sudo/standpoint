@@ -38,3 +38,17 @@ below, set `"status": "published"` and run `scripts/fetch_thumbnails.py` and `sc
 - Political culture as a barrier, Parts 1 and 2 — no exact match (Ep 9–10 "Productivity vs/and Politics" may be related).
 - Short-form discussion on salary increases and personal income tax (November) — no matching YouTube upload; may be a TikTok or Facebook clip.
 - Episode 25–28 artwork — the YouTube posters match EP 25, 27 and 28; EP 26 is ambiguous (above).
+
+## Visitor question form (Cloudflare D1): owner decisions needed before it goes live
+
+The form stays hidden until a Worker address is added to `src/data/site.json`. Before that, please decide:
+
+| Item | What's needed |
+|---|---|
+| Privacy notice wording (`src/pages/privacy.html`) | A draft written in plain language. The owner, and ideally a legal adviser, must approve it. Please check the Seychelles data-protection rules on holding personal data and on storing it outside Seychelles (Cloudflare servers may be in North America). |
+| Retention | Draft: contact details removed after 90 days, the question deleted after 365 days. Is that right? |
+| On-air promise | The notice says "if we use your question on air, we will not say your name unless you asked us to". Is that the policy? |
+| Who reads the questions | The notice says "the small team that runs the programme". Who exactly will have the Cloudflare sign-in? |
+| Deletion requests | Who answers WhatsApp deletion requests, and how fast? |
+| Kreol version | The notice is English only. Do you want a Kreol Seselwa version? |
+| Google Fonts | The site loads fonts from Google, which receives visitors' IP addresses (the notice says so). We can self-host the fonts to remove that. |

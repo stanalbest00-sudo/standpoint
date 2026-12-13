@@ -11,6 +11,7 @@ Tokens in page bodies:
   {{social-buttons}}    verified social profile buttons (or plain-text fallback)
   {{whatsapp-button}}   "Send us a question" button (opens a WhatsApp chat)
   {{whatsapp-band}}     full WhatsApp question section
+  {{question-form}}     visitor question form (only when site.json questions.endpoint is set)
   {{wa:number}} {{wa:link}} {{wa:invite}} {{wa:call}}  WhatsApp details from site.json
 Usage: python3 scripts/build.py [output_dir]
 """
@@ -36,6 +37,7 @@ SITE = site["site_url"]
 VERSIONED = ("assets/css/style.css", "assets/js/main.js", "assets/video/intro-reveal.mp4", "assets/video/intro-reveal.webm")
 ASSET_V = {rel: hashlib.sha1((ROOT / rel).read_bytes()).hexdigest()[:8] for rel in VERSIONED}
 WA = site["whatsapp"]
+QUESTIONS = site.get("questions", {})
 published = [e for e in episodes if e.get("status") == "published"]
 published.sort(key=lambda e: (e["date"], e.get("episode") or 0), reverse=True)
 by_id = {e["youtube_id"]: e for e in episodes}
@@ -213,6 +215,50 @@ def whatsapp_band():
             f'<small>Opens a WhatsApp chat</small></div></div>')
 
 
+def question_form():
+    """The visitor question form. Renders nothing until an endpoint is configured."""
+    endpoint = (QUESTIONS.get("endpoint") or "").strip()
+    if not endpoint:
+        return ""
+    return f'''<section class="alt" id="ask">
+  <div class="container question-wrap">
+    <div class="reveal">
+      <span class="eyebrow">Ask us</span>
+      <h2>Send a question through the website</h2>
+      <p class="muted">Prefer to type it here? Write your question below and we will read it. You do not have to give your name or any contact details.</p>
+      <p class="muted small">We save your question on a secure service so our team can read it. Read how we handle it in our <a href="privacy.html">privacy notice</a>.</p>
+    </div>
+    <form id="question-form" class="card reveal" data-endpoint="{esc(endpoint)}" data-privacy-version="{esc(QUESTIONS.get("privacy_version", ""))}" novalidate>
+      <div class="field">
+        <label for="q-question">Your question</label>
+        <textarea id="q-question" name="question" rows="5" minlength="10" maxlength="1000" required></textarea>
+        <small class="count" aria-hidden="true">0 / 1000</small>
+      </div>
+      <div class="field">
+        <label for="q-name">Your name <span class="opt">(optional)</span></label>
+        <input id="q-name" name="name" maxlength="100" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="q-contact">Email or WhatsApp number <span class="opt">(optional, only if you want a reply)</span></label>
+        <input id="q-contact" name="contact" maxlength="254" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="q-language">Language of your question <span class="opt">(optional)</span></label>
+        <select id="q-language" name="language">
+          <option value="">Not sure / either</option>
+          <option value="en">English</option>
+          <option value="crs">Kreol Seselwa</option>
+        </select>
+      </div>
+      <div class="hp" aria-hidden="true"><label>Leave this field empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check"><input type="checkbox" name="consent" required><span>I agree that Standpoint Seychelles may save my question and use it on its programme, and contact me using the details I gave, if any. I have read the <a href="privacy.html">privacy notice</a>.</span></label>
+      <button class="btn btn-primary" type="submit">Send question</button>
+      <p class="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>'''
+
+
 TOKENS = [
     (r"\{\{featured:([\w-]+)\}\}", lambda m: featured(m.group(1))),
     (r"\{\{recent:(\d+)\}\}", lambda m: recent(m.group(1))),
@@ -221,6 +267,7 @@ TOKENS = [
     (r"\{\{social-buttons\}\}", lambda m: social_buttons()),
     (r"\{\{whatsapp-button\}\}", lambda m: whatsapp_button()),
     (r"\{\{whatsapp-band\}\}", lambda m: whatsapp_band()),
+    (r"\{\{question-form\}\}", lambda m: question_form()),
     (r"\{\{wa:number\}\}", lambda m: esc(WA["number_display"])),
     (r"\{\{wa:link\}\}", lambda m: WA["link"]),
     (r"\{\{wa:invite\}\}", lambda m: esc(WA["invite_crs"])),
@@ -331,6 +378,7 @@ def page(name, body):
             <li><a href="our-work.html">Our work</a></li>
             <li><a href="learn.html">Learn the basics</a></li>
             <li><a href="visuals.html">Visual explainers</a></li>
+            <li><a href="privacy.html">Privacy notice</a></li>
           </ul>
         </div>
         <div>

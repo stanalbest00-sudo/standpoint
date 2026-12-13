@@ -23,7 +23,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check content, imports and links
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check content, imports, links and the questions Worker
         run: python3 scripts/check.py
 
   deploy:
