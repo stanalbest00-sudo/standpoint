@@ -16,6 +16,20 @@ visitor's browser ──POST /api/questions──▶ Worker (standpoint-question
 | Tests | `test/worker.test.js` (21 tests, run with `npm test`; they run the real migration and the real SQL) |
 | Database | D1 `standpoint`, id `db7a5f33-2c9f-4e9e-a774-96cd928893dc` (an identifier, not a secret) |
 
+## Status (updated 2026-12-13)
+
+| Item | State |
+|---|---|
+| D1 database `standpoint` | Migration `0001_questions.sql` applied to production. Schema checked against the tested copy; the database refuses a missing consent, a too-short question and an invalid status. Empty after testing. |
+| Worker `standpoint-questions` | Deployed, version `d2a3a112-5688-4f5c-9eea-b56e11c6b515`, at `https://standpoint-questions.standpointsey.workers.dev` |
+| Secret `RATE_LIMIT_SECRET` | Set (generated at deploy time, never shown or stored in the repo) |
+| Daily retention job | Registered for 03:17 UTC. Not yet seen to run; see "Check health". |
+| Production smoke test | Passed: stranger's site 403, preflight, wrong type 415, oversized 413, GET 405, unknown path 404, one valid question 201, retry 200 with the same reference and no duplicate, no consent 400, bot trap 400. All test rows were deleted afterwards. |
+| Website form | **Still off.** `questions.endpoint` in `src/data/site.json` is empty. To turn it on, set it to `https://standpoint-questions.standpointsey.workers.dev/api/questions` after the owner approves the privacy notice (`content/EDITORIAL-REVIEW.md`). |
+
+Not yet checked: Time Travel restore, a flood against production, and the form working from the real GitHub Pages address
+(it cannot be until the form is turned on).
+
 ## What is stored, and for how long
 
 | Field | Notes |
@@ -30,7 +44,7 @@ Retention runs every day at 03:17 UTC from a cron trigger. The numbers live in `
 
 ## One-time setup (needs your Cloudflare account)
 
-Nothing below has been run against the real database yet.
+These steps were run on 2026-12-13 (see "Status"). They are kept here for rebuilding or moving to another account.
 
 1. `cd worker && npm install`, then `npx wrangler login` (or set `CLOUDFLARE_API_TOKEN` in your shell with permissions
    *D1: Edit* and *Workers Scripts: Edit*. Never paste a token into a file or a chat).
